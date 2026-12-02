@@ -50,7 +50,7 @@ x-glitchtip-env: &glitchtip-env
 services:
   postgres:
     <<: [*hardening, *logging]
-    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    image: postgres:19.0-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     # The entrypoint chowns the data dir and drops to the postgres user.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
@@ -94,7 +94,7 @@ services:
   # healthcheck; RUNBOOK.md checks /ready through the grafana container.
   loki:
     <<: [*hardening, *logging]
-    image: grafana/loki:3.7.10@sha256:b43c257ccfc925d4a50b8717cac61a3b51df8c48d01847936057e5c4075a24a7
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
     command: ["-config.file=/etc/loki/config.yml", "-config.expand-env=true"]
     environment:
       LOKI_RETENTION_PERIOD: ${LOKI_RETENTION_PERIOD:-720h}
@@ -164,7 +164,7 @@ services:
   # blackbox exporter; targets come from scripts/network.sh.
   snmp:
     <<: [*hardening, *logging]
-    image: prom/snmp-exporter:v0.30.1@sha256:e5fd5e8b43ace6c088fe9bf0b37b7fff0e04380bee352be7ec41b853a4dd5859
+    image: prom/snmp-exporter:v0.31.0@sha256:e5f1aba929145cea2a3bad89c29959efaec0dc26fb87e3761414616a1a392c1c
     command:
       - --config.file=/etc/snmp_exporter/snmp.yml
       - --config.file=/etc/snmp/auths.yml
@@ -195,7 +195,7 @@ services:
   # Served by the proxy at /grafana/ to the admin allowlist only.
   grafana:
     <<: [*hardening, *logging]
-    image: grafana/grafana:13.3.1@sha256:0615ec4fbd4072004b7d86b46ded63013a74b7d6eb1119273dd89e8fa25c13cf
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     environment:
       # Applied only when the database is first created; RUNBOOK.md rotates it.
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in .env}
