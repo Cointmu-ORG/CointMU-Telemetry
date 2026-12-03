@@ -1,0 +1,18 @@
+# Journal lines for check-redaction.sh, one per line: <CONTAINER_NAME> <MESSAGE>.
+# @TOKEN@, @WEBHOOK@ and @CLAIM@ become random fakes at run time, so no file holds
+# anything shaped like a real secret. IDs are made up; addresses are documentation
+# ranges (RFC 5737, RFC 3849). Every bot line but the debug one must arrive with
+# job="cointmu-bot" and nothing below left in it; the grafana line must not arrive.
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:07:05.407Z","level":"info","msg":"starting CointMU Mining Feed","dryRun":false,"discord":true}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:07:05.500Z","level":"warn","msg":"admin claim code issued: send \"/claim <code>\" to the bot in a private chat","reason":"start","claimCode":"@CLAIM@"}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:10:15.690Z","level":"info","msg":"admin claimed; claim code burned","userId":"5550001234"}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:10:53.784Z","level":"info","msg":"command","command":"setalert","userId":5550001234}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:11:00.000Z","level":"warn","msg":"alert send failed","chatId":-1005550001234,"error":"Forbidden: bot was kicked from the group chat"}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:11:01.000Z","level":"error","msg":"discord interaction failed","user":"805550001234567890","error":"Unknown interaction"}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:11:02.000Z","level":"info","msg":"channel check","channelId":"905550001234567890"}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:11:03.000Z","level":"warn","msg":"rpc poll failed","error":"connect ECONNREFUSED 192.0.2.10:8585 (via 2001:db8::5)"}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:11:04.000Z","level":"error","msg":"telegram send failed","error":"request to https://api.telegram.org/bot@TOKEN@/sendMessage failed"}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:11:05.000Z","level":"error","msg":"discord post failed","error":"POST @WEBHOOK@?wait=true failed: 500"}
+cointmu-telegram-bot-bot-1 {"time":"2026-12-02T18:11:06.000Z","level":"debug","msg":"reply dropped","chatId":-1005550001234,"admission":"duplicate"}
+cointmu-telegram-bot-bot-1 TypeError: fetch failed at 198.51.100.7, token @TOKEN@
+cointmu-telemetry-grafana-1 {"level":"info","msg":"another container: must not arrive"}

@@ -1,0 +1,7 @@
+# Scope bot (directives: scopes/cointmu/agent.manifest). Logs only: the CointMU
+# bot's container journal on the telemetry VM (README.md in this folder). The
+# bot logs every final block, so the logs check has data within a minute.
+logins logs
+env BOT_CONTAINER
+fragment scopes/bot/bot.alloy
+verify logs {job="cointmu-bot",scope="bot",host="HOST"}
