@@ -58,6 +58,12 @@ The VM is both the host and the push target, so `<VM address>` is the address ng
 `sudo` on the VM. `verify` passes once a `{job="cointmu-bot",scope="bot",host="<host>"}` line arrives; the bot
 logs every final block, so that takes about a minute.
 
+## Alert
+
+`alerting/rules.yml`: "Bot silent" in #infra, when the bot logged in the last 24 h but not in the last 15 min
+while the chain still makes blocks (the newest block is under 600 s old). RUNBOOK.md, "Alerts", has the first
+steps.
+
 ## Check
 
 ```bash

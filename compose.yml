@@ -253,6 +253,7 @@ services:
       - { type: bind, source: ./scopes/infra/alerting/contact-points.yml, target: /etc/grafana/provisioning/alerting/infra-contact-points.yml, read_only: true, bind: { create_host_path: false } }
       - { type: bind, source: ./scopes/infra/dashboards, target: /var/lib/grafana-dashboards/infra, read_only: true, bind: { create_host_path: false } }
       - { type: bind, source: ./scopes/network/alerting/rules.yml, target: /etc/grafana/provisioning/alerting/network-rules.yml, read_only: true, bind: { create_host_path: false } }
+      - { type: bind, source: ./scopes/bot/alerting/rules.yml, target: /etc/grafana/provisioning/alerting/bot-rules.yml, read_only: true, bind: { create_host_path: false } }
       - { type: bind, source: ./scopes/network/dashboards, target: /var/lib/grafana-dashboards/network, read_only: true, bind: { create_host_path: false } }
       - grafana-data:/var/lib/grafana
     read_only: true

@@ -368,7 +368,14 @@ goes down while another alert of it fires, that alert posts "resolved": its data
 
 **#infra from Grafana:** "Probes blind" (hosts push, but no probe result arrives: `docker compose ps blackbox`,
 then `scripts/enroll.sh verify <host>`), "Watchdog stale" (`systemctl status cointmu-watchdog.timer` on the
-watchdog host), and any rule without a known scope.
+watchdog host), "Bot silent" (below), and any rule without a known scope.
+
+"Bot silent" (scope bot, scopes/bot/): the CointMU bot logged in the last 24 h but not in the last 15 min,
+while the chain still makes blocks. Either the bot or its Alloy on VM 104 stopped. On the VM:
+`cd /opt/cointmu-bot && docker compose ps` and `docker compose logs --tail=50 bot`. If the bot runs and logs,
+it is Alloy: `systemctl status alloy`, `journalctl -u alloy -n 50` (401/403: login or allowlist). It holds back
+while "Chain stalled" fires, because the bot has nothing to post then. Bot stopped on purpose: silence
+`alertname = Bot silent`.
 
 **#servers and #infra from the watchdog:** scopes/watchdog/README.md.
 
