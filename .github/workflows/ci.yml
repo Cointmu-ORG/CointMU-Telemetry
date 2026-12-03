@@ -295,6 +295,15 @@ jobs:
 
       - run: scripts/check-enroll.sh
 
+  # The proxy's route to the CointMU-Bot feed: a throwaway stack and a stub bot.
+  bot-feed:
+    name: bot-feed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - run: testing/check-bot-feed.sh
+
   # Scope infra: the collector against stub tools, the dashboard's queries on
   # synthetic series.
   infra:
