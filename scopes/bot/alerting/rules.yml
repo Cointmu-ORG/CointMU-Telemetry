@@ -1,0 +1,55 @@
+# Alert rules of scope bot: the CointMU bot on this VM (scopes/bot/README.md),
+# sent to #infra (grafana/provisioning/alerting/policies.yml). Every query
+# skips host="*redaction-check-*", the test lines of check-redaction.sh.
+# The math expression's "$B" stays as written: Grafana 13 does not expand
+# environment variables in a rule's queries ("$$B" would stay "$$B" and fail).
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: bot
+    folder: CointMU
+    interval: 1m
+    rules:
+      # The bot logged in the last 24 hours but not in the last 15 minutes,
+      # while the chain still makes blocks. It logs every final block (about
+      # every 14 s), so 15 minutes of silence means the bot or its Alloy on VM
+      # 104 stopped. A stalled chain silences the bot too; "Chain stalled"
+      # reports that, so this rule holds back while the newest block is 600 s
+      # old or more (E). No data is OK: no silent bot, or no chain metrics
+      # ("Chain metrics missing" reports those). On a query error the rule
+      # keeps its last state.
+      - uid: bot-silent
+        title: Bot silent
+        condition: C
+        for: 0m
+        noDataState: OK
+        execErrState: KeepLast
+        labels: { scope: bot }
+        annotations:
+          value_meaning: "log lines in the last 24 h, none in the last 15 min: the bot or its Alloy on VM 104 stopped"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum by (host) (count_over_time({job="cointmu-bot", host!~".*redaction-check-.*"}[24h]))
+                unless
+                sum by (host) (count_over_time({job="cointmu-bot", host!~".*redaction-check-.*"}[15m]))
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          # Age of the newest block, the same query as "Chain stalled".
+          - refId: D
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: D, instant: true, range: false, expr: 'time() - max(cointmu_chain_head_timestamp_seconds{job="chain"})' }
+          - refId: E
+            datasourceUid: __expr__
+            model: { refId: E, type: reduce, expression: D, reducer: last }
+          # E has no labels, so it applies to every host of B.
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: math, expression: "$B > 0 && $E < 600" }
