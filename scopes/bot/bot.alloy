@@ -1,0 +1,102 @@
+// Scope bot on the telemetry VM: ships the logs of the CointMU bot
+// (Cointmu-ORG/CointMU-Bot, Telegram + Discord) as job="cointmu-bot". The bot's
+// compose file logs to journald, so this reads the journal and needs no access
+// to the Docker socket. Installed as /etc/alloy/conf.d/bot.alloy next to
+// agent/push-logs.alloy; settings come from /etc/default/alloy. Never rename a
+// component: its name is the key of its read positions on the host.
+
+// BOT_CONTAINER: the container's name, fixed by the bot's compose project.
+// BOT_JOURNAL_PATH is empty (the system journal) except in check-redaction.sh.
+loki.source.journal "bot" {
+	path       = sys.env("BOT_JOURNAL_PATH")
+	matches    = "CONTAINER_NAME=" + coalesce(sys.env("BOT_CONTAINER"), "cointmu-telegram-bot-bot-1")
+	labels     = {job = "cointmu-bot"}
+	forward_to = [loki.process.bot.receiver]
+}
+
+loki.process "bot" {
+	// The bot writes one JSON object per line. Other lines (a crash trace) pass
+	// through without a level label.
+	stage.json {
+		expressions = {level = ""}
+	}
+
+	stage.drop {
+		source     = "level"
+		expression = "^debug$"
+	}
+
+	stage.labels {
+		values = {level = ""}
+	}
+
+	// Secrets. The bot already redacts its own registered secrets; these stages
+	// are the second line, for text it did not produce itself (library errors).
+	// Telegram bot token, alone or inside https://api.telegram.org/bot<token>/.
+	stage.replace {
+		expression = "(\\d{6,12}:[A-Za-z0-9_-]{35})"
+		replace    = "<bot-token>"
+	}
+
+	// Discord webhook, with or without the host (discord.js prints the path).
+	stage.replace {
+		expression = "((?:https://(?:(?:ptb|canary)\\.)?discord(?:app)?\\.com)?/api/(?:v\\d+/)?webhooks/\\d+/[A-Za-z0-9_-]+)"
+		replace    = "<discord-webhook>"
+	}
+
+	// Discord bot token: base64url(bot user ID) . 6-char timestamp . HMAC (27
+	// chars on old tokens, 38 now). The ID part is 23 to 27 characters for 17 to
+	// 20-digit IDs. The characters around it must not be token characters or a
+	// dot, so longer dotted values (paths, hostnames) are left alone. discord.js
+	// prints a censored "<id>.<time>.****" in its debug output; that never matches.
+	stage.replace {
+		expression = "(?:^|[^A-Za-z0-9_.-])([A-Za-z0-9_-]{23,28}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{27,40})(?:[^A-Za-z0-9_.-]|$)"
+		replace    = "<discord-token>"
+	}
+
+	// The one-time admin claim code: whoever reads it can become admin. It stays
+	// readable on the server (docker compose logs bot), where it is needed.
+	stage.replace {
+		expression = "\"claimCode\":(\"[^\"]*\")"
+		replace    = "\"<claim-code>\""
+	}
+
+	// Privacy: people and their chats. One stage per kind, keyed by field name,
+	// so Discord fields join the same list: "user" and "adminId" are Discord user
+	// IDs today, "channelId" is reserved for Discord channels. A number or a
+	// numeric string becomes the string "<user>"/"<chat>", so the line stays
+	// valid JSON.
+	stage.replace {
+		expression = "\"(?:userId|user|adminId)\":(\"?-?\\d+\"?)"
+		replace    = "\"<user>\""
+	}
+
+	// Discord mentions inside text, e.g. the announcement audit line
+	// "📝 <@805550001234567890> published …".
+	stage.replace {
+		expression = "<@!?(\\d+)>"
+		replace    = "<user>"
+	}
+
+	stage.replace {
+		expression = "\"(?:chatId|channelId)\":(\"?-?\\d+\"?)"
+		replace    = "\"<chat>\""
+	}
+
+	// Addresses: the same expressions as the geth pipeline (scopes/cointmu/alloy/).
+	stage.replace {
+		expression = "\\b((?:\\d{1,3}\\.){3}\\d{1,3})\\b"
+		replace    = "<ip>"
+	}
+
+	stage.replace {
+		expression = "((?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{0,4}::(?:[0-9a-fA-F]{1,4}:?){0,6})"
+		replace    = "<ip>"
+	}
+
+	stage.static_labels {
+		values = {scope = "bot"}
+	}
+
+	forward_to = [loki.write.telemetry.receiver]
+}
