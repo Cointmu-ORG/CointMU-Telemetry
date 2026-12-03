@@ -8,6 +8,11 @@ updates:
     groups:
       compose-images:
         patterns: ["*"]
+    # A postgres major cannot read the previous major's data; that upgrade is
+    # planned by hand (compose.yml, scripts/check-postgres-major.sh).
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

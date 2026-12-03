@@ -73,6 +73,22 @@ jobs:
           docker run --rm -v "$PWD/prometheus:/etc/prometheus:ro" --entrypoint promtool "$image" \
             check config /etc/prometheus/prometheus.yml
 
+  # A postgres major change (a new image refuses the old data) only with the
+  # planned-upgrade marker in compose.yml.
+  postgres-major:
+    name: postgres-major
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - run: scripts/check-postgres-major-test.sh
+
+      - run: scripts/check-postgres-major.sh "$OLD_REF"
+        env:
+          OLD_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^1' }}
+
   shellcheck:
     name: shellcheck
     runs-on: ubuntu-latest
