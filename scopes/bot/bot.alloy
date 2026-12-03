@@ -61,6 +61,22 @@ loki.process "bot" {
 		replace    = "\"<claim-code>\""
 	}
 
+	// The announcement signing key (ANNOUNCE_SIGNING_KEY, a secp256k1 private
+	// key). Only after a key name: block and transaction hashes have the same
+	// 0x + 64 hex shape and must stay readable.
+	stage.replace {
+		expression = "(?i)(?:signing_?key|private_?key)[\\\\\"']*\\s*[:=]\\s*[\\\\\"']*(0x[0-9a-f]{64})"
+		replace    = "<signing-key>"
+	}
+
+	// The Expo access token (EXPO_ACCESS_TOKEN), which the bot sends as
+	// "Authorization: Bearer <token>". Only after its name or "Bearer": the token
+	// has no shape of its own. Any other bearer token goes too.
+	stage.replace {
+		expression = "(?i)(?:expo_access_token\\s*=\\s*|accessToken[\\\\\"']*\\s*:\\s*[\\\\\"']*|bearer\\s+)([A-Za-z0-9._~+/=-]{20,})"
+		replace    = "<access-token>"
+	}
+
 	// Privacy: people and their chats. One stage per kind, keyed by field name,
 	// so Discord fields join the same list: "user" and "adminId" are Discord user
 	// IDs today, "channelId" is reserved for Discord channels. A number or a

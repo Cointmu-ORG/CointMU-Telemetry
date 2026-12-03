@@ -28,6 +28,8 @@ socket (that would make it root-equivalent).
   - Discord bot tokens (`<base64 bot ID>.<6>.<HMAC>`, not inside a longer dotted value) → `<discord-token>`
   - Discord webhook URLs, with or without the host → `<discord-webhook>`
   - the one-time admin `claimCode` → `"<claim-code>"`
+  - the announcement signing key (`0x` + 64 hex), only after a `signing_key`/`signingKey`/`private_key` name, so block and transaction hashes stay → `<signing-key>`
+  - the Expo access token, after `EXPO_ACCESS_TOKEN=`, `accessToken` or `Bearer` (any bearer token) → `<access-token>`
   - user IDs (`userId`, and the Discord user IDs `user` and `adminId`) → `"<user>"`, and Discord mentions in
     text, `<@id>` → `<@<user>>`
   - chat IDs (`chatId`, and `channelId` for Discord channels) → `"<chat>"`

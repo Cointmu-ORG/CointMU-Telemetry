@@ -45,6 +45,10 @@ services:
   proxy:
     ports: !reset []
     extra_hosts: ["web:127.0.0.1"]
+# Its own bot-feed network, not the deployment's fixed cointmu-bot-feed.
+networks:
+  bot-feed:
+    name: ${COMPOSE_PROJECT_NAME}_bot-feed
 YAML
 }
 

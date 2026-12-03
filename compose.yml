@@ -313,7 +313,7 @@ services:
     group_add: ["${TLS_GID:?set in .env}"]
     read_only: true
     tmpfs: [/tmp]
-    networks: [frontend, logs]
+    networks: [frontend, logs, bot-feed]
     depends_on:
       web: { condition: service_healthy }
     mem_limit: 64m
@@ -343,6 +343,13 @@ networks:
   alerts-egress: {}
   # The blackbox exporter's route to the probed hosts.
   probe-egress: {}
+  # The proxy's route to the CointMU-Bot announcement feed (CointMU-Bot
+  # compose.announcements.yml joins it as an external network, alias
+  # "cointmu-bot"). A fixed name, because the bot is another compose project.
+  # Internal: neither side gets a route out through it.
+  bot-feed:
+    name: cointmu-bot-feed
+    internal: true
 
 volumes:
   pg-data:

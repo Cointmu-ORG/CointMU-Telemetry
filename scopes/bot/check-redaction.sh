@@ -20,7 +20,7 @@ readonly PROBE_IMAGE
 # Debian with systemd-journal-remote, the same image scopes/ups/check-ups.sh builds.
 readonly TEST_IMAGE=cointmu-ups-test:local
 readonly JOURNAL=testdata/bot-journal.txt
-readonly EXPECTED_LINES=14
+readonly EXPECTED_LINES=16
 readonly WAIT_SECONDS=60
 readonly TOKEN_SECRET_LENGTH=35
 HOST_LABEL="bot-redaction-check-$(date +%s)"
@@ -51,14 +51,17 @@ trap cleanup EXIT
 
 # Fakes in the real formats: Telegram token, Discord bot token (base64url of a
 # 19-digit bot ID, 6-char timestamp, 38-char HMAC), Discord webhook, 128-bit
-# claim code.
+# claim code, announcement signing key (0x + 64 hex), Expo access token (40
+# base64url characters).
 token_tail=$(openssl rand -hex 18)
 TOKEN="$(shuf -i 100000000-999999999 -n 1):${token_tail:0:TOKEN_SECRET_LENGTH}"
 discord_id=$(printf '%s' "$(shuf -i 1000000000000000000-9223372036854775807 -n 1)" | base64 | tr '+/' '-_' | tr -d '=')
 DISCORD_TOKEN="$discord_id.$(openssl rand -hex 3).$(openssl rand -hex 19)"
 WEBHOOK="https://discord.com/api/webhooks/$(shuf -i 100000000000000000-999999999999999999 -n 1)/$(openssl rand -hex 34)"
 CLAIM=$(openssl rand -hex 16)
-export TOKEN DISCORD_TOKEN WEBHOOK CLAIM
+SIGNING_KEY="0x$(openssl rand -hex 32)"
+EXPO_TOKEN=$(openssl rand -base64 30 | tr '+/' '-_')
+export TOKEN DISCORD_TOKEN WEBHOOK CLAIM SIGNING_KEY EXPO_TOKEN
 
 # The test lines in journal export format, stamped now, as the Docker journald
 # driver writes them (CONTAINER_NAME, SYSLOG_IDENTIFIER = the compose tag).
@@ -72,6 +75,8 @@ journal_export() {
     message=${message//@DISCORD_TOKEN@/$DISCORD_TOKEN}
     message=${message//@WEBHOOK@/$WEBHOOK}
     message=${message//@CLAIM@/$CLAIM}
+    message=${message//@SIGNING_KEY@/$SIGNING_KEY}
+    message=${message//@EXPO_TOKEN@/$EXPO_TOKEN}
     printf '__REALTIME_TIMESTAMP=%s\n__MONOTONIC_TIMESTAMP=%s\n_BOOT_ID=0123456789abcdef0123456789abcdef\nCONTAINER_NAME=%s\nSYSLOG_IDENTIFIER=cointmu-telegram-bot\nMESSAGE=%s\n\n' \
       "$((now + i))" "$i" "$name" "$message"
   done < "$JOURNAL"
@@ -121,18 +126,23 @@ streams = json.loads(os.environ["RESULT"])["data"]["result"]
 lines = [(s["stream"], v[1]) for s in streams for v in s["values"]]
 webhook = os.environ["WEBHOOK"]
 secrets = [os.environ["TOKEN"], os.environ["DISCORD_TOKEN"], webhook, webhook.rsplit("/", 1)[1],
-           os.environ["CLAIM"]]
+           os.environ["CLAIM"], os.environ["SIGNING_KEY"], os.environ["SIGNING_KEY"][2:],
+           os.environ["EXPO_TOKEN"]]
 ids = ["5550001234", "805550001234567890", "815550001234567890", "905550001234567890"]
 addresses = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b|2001:db8")
 markers = ["<bot-token>", "<discord-token>", "<discord-webhook>", '"<claim-code>"', '"<user>"',
-           "<@<user>>", '"<chat>"', "<ip>"]
+           "<@<user>>", '"<chat>"', "<ip>", "ANNOUNCE_SIGNING_KEY=<signing-key>",
+           '\\"signingKey\\":\\"<signing-key>\\"', "Bearer <access-token>",
+           "EXPO_ACCESS_TOKEN=<access-token>"]
 # Near misses in testdata: dotted values, hex, a censored token. They must survive.
 kept = ['"user":"CointMU Feed#0420"',
         '"hash":"0x3df55dbfb9af3df55dbfb9af3df55dbfb9af3df55dbfb9af3df55dbfb9af1234"',
         '"path":"node_modules/discord.js/src/client/websocket/WebSocketShard.js"',
         '"host":"cdn.discordapp.com"', '"version":"14.28.1"',
         '"file":"cointmu-telegram-bot-1-data.backup.20261202-180700-snapshot-sqlite.db"',
-        '"censored":"MTIzNDU2Nzg5MDEyMzQ1Njc4OTA.GaBcDe.**************************************"']
+        '"censored":"MTIzNDU2Nzg5MDEyMzQ1Njc4OTA.GaBcDe.**************************************"',
+        '"signer":"0x9fA3b0C1d2E3f4051627384950a1b2c3d4e5f607"',
+        '"tx":"0x5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f9876"']
 errors = []
 if len(lines) != expected:
     errors.append(f"expected {expected} lines, got {len(lines)}")
