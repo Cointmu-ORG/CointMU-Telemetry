@@ -44,6 +44,16 @@ loki.process "bot" {
 		replace    = "<discord-webhook>"
 	}
 
+	// Discord bot token: base64url(bot user ID) . 6-char timestamp . HMAC (27
+	// chars on old tokens, 38 now). The ID part is 23 to 27 characters for 17 to
+	// 20-digit IDs. The characters around it must not be token characters or a
+	// dot, so longer dotted values (paths, hostnames) are left alone. discord.js
+	// prints a censored "<id>.<time>.****" in its debug output; that never matches.
+	stage.replace {
+		expression = "(?:^|[^A-Za-z0-9_.-])([A-Za-z0-9_-]{23,28}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{27,40})(?:[^A-Za-z0-9_.-]|$)"
+		replace    = "<discord-token>"
+	}
+
 	// The one-time admin claim code: whoever reads it can become admin. It stays
 	// readable on the server (docker compose logs bot), where it is needed.
 	stage.replace {
@@ -52,12 +62,20 @@ loki.process "bot" {
 	}
 
 	// Privacy: people and their chats. One stage per kind, keyed by field name,
-	// so Discord fields join the same list: "user" is a Discord user ID today,
-	// "channelId" is reserved for Discord channels. A number or a numeric string
-	// becomes the string "<user>"/"<chat>", so the line stays valid JSON.
+	// so Discord fields join the same list: "user" and "adminId" are Discord user
+	// IDs today, "channelId" is reserved for Discord channels. A number or a
+	// numeric string becomes the string "<user>"/"<chat>", so the line stays
+	// valid JSON.
 	stage.replace {
-		expression = "\"(?:userId|user)\":(\"?-?\\d+\"?)"
+		expression = "\"(?:userId|user|adminId)\":(\"?-?\\d+\"?)"
 		replace    = "\"<user>\""
+	}
+
+	// Discord mentions inside text, e.g. the announcement audit line
+	// "📝 <@805550001234567890> published …".
+	stage.replace {
+		expression = "<@!?(\\d+)>"
+		replace    = "<user>"
 	}
 
 	stage.replace {

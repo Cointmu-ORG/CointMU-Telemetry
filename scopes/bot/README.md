@@ -25,9 +25,11 @@ socket (that would make it root-equivalent).
 - **Dropped:** `debug` lines.
 - **Redacted** (`check-redaction.sh` proves each one):
   - Telegram bot tokens → `<bot-token>`
+  - Discord bot tokens (`<base64 bot ID>.<6>.<HMAC>`, not inside a longer dotted value) → `<discord-token>`
   - Discord webhook URLs, with or without the host → `<discord-webhook>`
   - the one-time admin `claimCode` → `"<claim-code>"`
-  - user IDs (`userId`, and `user`, the Discord user ID) → `"<user>"`
+  - user IDs (`userId`, and the Discord user IDs `user` and `adminId`) → `"<user>"`, and Discord mentions in
+    text, `<@id>` → `<@<user>>`
   - chat IDs (`chatId`, and `channelId` for Discord channels) → `"<chat>"`
   - IPv4 and IPv6 addresses → `<ip>` (the same expressions as `scopes/cointmu/alloy/`)
 
